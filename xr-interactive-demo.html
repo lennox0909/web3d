@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="以互動實驗、模式模擬、裝置比較與測驗，學習 Web 3D、WebXR、Apple Vision Pro 及 Meta Quest 的開發概念。">
+  <title>Web 3D × WebXR｜互動式教學</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --bg-deep: #040b14;
+      --panel: #0d1b2d;
+      --panel-raised: #12243a;
+      --line: rgba(154, 184, 216, 0.18);
+      --text: #edf6ff;
+      --muted: #9db0c7;
+      --cyan: #55e6d4;
+      --blue: #70a5ff;
+      --violet: #b39afd;
+      --amber: #f8c15c;
+      --danger: #fb8195;
+      --success: #62dfab;
+      --radius: 22px;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(circle at 8% 4%, rgba(64, 117, 255, 0.13), transparent 28rem),
+        radial-gradient(circle at 92% 22%, rgba(85, 230, 212, 0.08), transparent 30rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      line-height: 1.75;
+    }
+    button, input, select { font: inherit; }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; }
+    a { color: var(--cyan); text-underline-offset: 4px; }
+    img, svg { max-width: 100%; }
+    [hidden] { display: none !important; }
+    ::selection { background: rgba(85, 230, 212, 0.28); }
+    :focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; }
+
+    .skip-link {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--cyan);
+      color: #06201d;
+      font-weight: 800;
+      transform: translateY(-150%);
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    .reading-progress {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 80;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .reading-progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan), var(--violet));
+      box-shadow: 0 0 16px rgba(85, 230, 212, 0.65);
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-height: 76px;
+      padding: 12px max(24px, calc((100vw - 1180px) / 2));
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 17, 31, 0.86);
+      backdrop-filter: blur(18px);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+      color: var(--text);
+      font-weight: 850;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+    }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid rgba(85, 230, 212, 0.45);
+      border-radius: 11px;
+      background: linear-gradient(145deg, rgba(85, 230, 212, 0.18), rgba(112, 165, 255, 0.12));
+      color: var(--cyan);
+      font-size: 20px;
+    }
+    .chapter-nav {
+      display: flex;
+      gap: 4px;
+      margin-left: auto;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chapter-nav::-webkit-scrollbar { display: none; }
+    .chapter-nav a {
+      flex: 0 0 auto;
+      padding: 8px 11px;
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      text-decoration: none;
+      transition: 160ms ease;
+    }
+    .chapter-nav a:hover, .chapter-nav a.active {
+      background: rgba(112, 165, 255, 0.1);
+      color: var(--text);
+    }
+    .chapter-nav a.active { box-shadow: inset 0 -2px var(--cyan); }
+    .progress-pill {
+      flex: 0 0 auto;
+      min-width: 54px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    main { overflow: hidden; }
+    .section {
+      width: min(1180px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 96px 0;
+    }
+    .section + .section { border-top: 1px solid rgba(154, 184, 216, 0.09); }
+    .section-heading {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 0.55fr);
+      gap: 40px;
+      align-items: end;
+      margin-bottom: 36px;
+    }
+    .section-heading p { margin: 0; color: var(--muted); }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 12px;
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 26px; height: 1px; background: currentColor; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 780px;
+      margin-bottom: 24px;
+      font-size: clamp(2.6rem, 6vw, 5.4rem);
+      line-height: 1.08;
+      letter-spacing: -0.055em;
+    }
+    h2 {
+      margin-bottom: 0;
+      font-size: clamp(1.85rem, 3.5vw, 3rem);
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+    }
+    h3 { line-height: 1.4; }
+    .gradient-text {
+      background: linear-gradient(105deg, var(--cyan) 10%, var(--blue) 52%, var(--violet) 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(18, 36, 58, 0.94), rgba(10, 24, 40, 0.94));
+      box-shadow: var(--shadow);
+    }
+    .note {
+      display: flex;
+      gap: 10px;
+      margin: 18px 0 0;
+      padding: 14px 16px;
+      border-left: 3px solid var(--blue);
+      border-radius: 0 12px 12px 0;
+      background: rgba(112, 165, 255, 0.07);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .note strong { color: var(--text); }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+    .button:hover { transform: translateY(-2px); border-color: rgba(85, 230, 212, 0.5); }
+    .button-primary {
+      border-color: transparent;
+      background: linear-gradient(105deg, var(--cyan), #72b7ff);
+      color: #06202a;
+      box-shadow: 0 12px 30px rgba(85, 230, 212, 0.16);
+    }
+    .button-small { min-height: 36px; padding: 6px 12px; font-size: 0.82rem; }
+    .button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
+      gap: 48px;
+      align-items: center;
+      width: min(1180px, calc(100% - 48px));
+      min-height: 720px;
+      margin: 0 auto;
+      padding: 80px 0 96px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: 520px;
+      height: 520px;
+      right: -140px;
+      top: 40px;
+      border-radius: 50%;
+      background: rgba(112, 165, 255, 0.09);
+      filter: blur(80px);
+    }
+    .hero-description { max-width: 680px; margin-bottom: 30px; color: var(--muted); font-size: 1.08rem; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 22px; margin: 34px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.86rem; }
+    .hero-meta li { display: flex; align-items: center; gap: 8px; }
+    .hero-meta li::before { content: "✓"; color: var(--cyan); font-weight: 900; }
+    .hero-visual { position: relative; display: grid; min-height: 440px; place-items: center; }
+    .orbit {
+      position: absolute;
+      width: 390px;
+      height: 390px;
+      border: 1px solid rgba(112, 165, 255, 0.2);
+      border-radius: 50%;
+      animation: spin 24s linear infinite;
+    }
+    .orbit::before, .orbit::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 20px var(--cyan);
+    }
+    .orbit::before { top: 44px; left: 52px; }
+    .orbit::after { right: 24px; bottom: 92px; background: var(--violet); box-shadow: 0 0 20px var(--violet); }
+    .orbit-two { width: 300px; height: 300px; border-style: dashed; animation-direction: reverse; animation-duration: 18s; }
+    .headset {
+      position: relative;
+      z-index: 2;
+      width: 260px;
+      height: 150px;
+      padding: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 46px 46px 64px 64px;
+      background: linear-gradient(145deg, #263d59, #0b1728 70%);
+      box-shadow: inset 0 1px rgba(255, 255, 255, 0.18), 0 35px 70px rgba(0, 0, 0, 0.45), 0 0 70px rgba(85, 230, 212, 0.1);
+      transform: rotate(-7deg);
+    }
+    .headset::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 24px -42px;
+      border: 18px solid #15263b;
+      border-radius: 70px;
+    }
+    .lenses { display: flex; justify-content: space-between; gap: 20px; }
+    .lens {
+      width: 82px;
+      height: 82px;
+      border: 8px solid #07111f;
+      border-radius: 26px 26px 34px 34px;
+      background: radial-gradient(circle at 35% 30%, rgba(85, 230, 212, 0.55), rgba(71, 92, 180, 0.25) 35%, #050a12 72%);
+      box-shadow: inset 0 0 20px #000, 0 0 24px rgba(112, 165, 255, 0.16);
+    }
+    .float-tag {
+      position: absolute;
+      z-index: 3;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(10, 25, 42, 0.9);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      backdrop-filter: blur(10px);
+    }
+    .tag-one { top: 58px; left: 0; color: var(--cyan); animation: float 4s ease-in-out infinite; }
+    .tag-two { right: -6px; top: 142px; color: var(--blue); animation: float 5s 1s ease-in-out infinite; }
+    .tag-three { bottom: 54px; left: 22px; color: var(--violet); animation: float 4.5s 0.5s ease-in-out infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes float { 50% { transform: translateY(-12px); } }
+
+    /* Concept pipeline */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(7, auto);
+      gap: 12px;
+      align-items: stretch;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .pipe-node {
+      min-width: 138px;
+      padding: 20px 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(13, 27, 45, 0.88);
+      cursor: pointer;
+      transition: 180ms ease;
+    }
+    .pipe-node:hover, .pipe-node.active { border-color: var(--cyan); background: rgba(85, 230, 212, 0.08); transform: translateY(-4px); }
+    .pipe-node .step { display: block; margin-bottom: 8px; color: var(--cyan); font: 0.72rem ui-monospace, monospace; }
+    .pipe-node strong { display: block; font-size: 0.96rem; }
+    .pipe-node small { color: var(--muted); }
+    .pipe-arrow { display: grid; place-items: center; color: #58718e; }
+    .layer-detail {
+      display: grid;
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 28px;
+      min-height: 190px;
+      padding: 30px;
+    }
+    .layer-detail h3 { margin-bottom: 8px; font-size: 1.45rem; }
+    .layer-detail p { margin-bottom: 0; color: var(--muted); }
+    .layer-examples { display: flex; flex-wrap: wrap; gap: 8px; align-content: center; }
+    .layer-examples .tag { padding: 8px 13px; color: var(--text); background: rgba(255, 255, 255, 0.035); }
+    .feature-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 24px; }
+    .feature-item { padding: 20px 16px; border: 1px solid var(--line); border-radius: 16px; background: rgba(13, 27, 45, 0.55); }
+    .feature-icon { display: block; margin-bottom: 10px; color: var(--cyan); font-size: 1.4rem; }
+    .feature-item strong { display: block; margin-bottom: 4px; font-size: 0.92rem; }
+    .feature-item span { color: var(--muted); font-size: 0.8rem; line-height: 1.55; }
+
+    /* 3D lab */
+    .lab-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr); gap: 22px; }
+    .lab-viewport {
+      position: relative;
+      display: grid;
+      min-height: 480px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        radial-gradient(circle at 50% 38%, rgba(112, 165, 255, 0.15), transparent 45%),
+        linear-gradient(rgba(112, 165, 255, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(112, 165, 255, 0.055) 1px, transparent 1px),
+        #081422;
+      background-size: auto, 36px 36px, 36px 36px, auto;
+      box-shadow: var(--shadow);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    .lab-viewport.dragging { cursor: grabbing; }
+    .lab-viewport::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 74px;
+      width: 240px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.45);
+      filter: blur(14px);
+      transform: translateX(-50%);
+    }
+    .cube-scene { position: relative; z-index: 2; width: 160px; height: 160px; perspective: 850px; }
+    .cube { --cube-color: #55e6d4; position: relative; width: 160px; height: 160px; transform-style: preserve-3d; will-change: transform; }
+    .cube-face {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--cube-color) 62%, white), var(--cube-color) 58%, color-mix(in srgb, var(--cube-color) 70%, black));
+      box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.12);
+      color: rgba(4, 20, 28, 0.7);
+      font: 800 0.72rem ui-monospace, monospace;
+      backface-visibility: visible;
+      transition: background 200ms ease;
+    }
+    .cube-face:nth-child(2), .cube-face:nth-child(4) { filter: brightness(0.72); }
+    .cube-face:nth-child(5) { filter: brightness(1.18); }
+    .cube-face:nth-child(6) { filter: brightness(0.55); }
+    .front { transform: translateZ(80px); }
+    .back { transform: rotateY(180deg) translateZ(80px); }
+    .right { transform: rotateY(90deg) translateZ(80px); }
+    .left { transform: rotateY(-90deg) translateZ(80px); }
+    .top { transform: rotateX(90deg) translateZ(80px); }
+    .bottom { transform: rotateX(-90deg) translateZ(80px); }
+    .cube.wireframe .cube-face { background: rgba(7, 17, 31, 0.08); box-shadow: none; color: var(--cube-color); }
+    .viewport-hud {
+      position: absolute;
+      z-index: 4;
+      inset: auto 18px 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font: 0.76rem ui-monospace, monospace;
+      pointer-events: none;
+    }
+    .lab-controls { padding: 26px; }
+    .lab-controls h3 { margin-bottom: 22px; }
+    .control-group { margin-bottom: 22px; }
+    .control-group > label, .control-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: var(--muted); font-size: 0.86rem; }
+    .control-group output { color: var(--cyan); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+    .swatches { display: flex; gap: 10px; }
+    .swatch {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 3px solid var(--panel);
+      border-radius: 50%;
+      background: var(--swatch);
+      box-shadow: 0 0 0 1px var(--line);
+      cursor: pointer;
+    }
+    .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text), 0 0 18px var(--swatch); }
+    .check-row { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
+    .check-row input { width: 18px; height: 18px; accent-color: var(--cyan); }
+    .lab-readout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0; }
+    .readout-box { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(0, 0, 0, 0.14); }
+    .readout-box small { display: block; color: var(--muted); }
+    .readout-box strong { color: var(--text); font: 800 1rem ui-monospace, monospace; }
+
+    /* XR simulator */
+    .xr-card { overflow: hidden; }
+    .xr-toolbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px; border-bottom: 1px solid var(--line); }
+    .mode-button {
+      padding: 9px 15px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-button[aria-selected="true"] { border-color: var(--cyan); background: rgba(85, 230, 212, 0.1); color: var(--text); }
+    .support-check { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+    .support-result { color: var(--muted); font-size: 0.78rem; }
+    .xr-stage { position: relative; height: 390px; overflow: hidden; background: #0a1524; transition: background 350ms ease; }
+    .stage-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 350ms ease; pointer-events: none; }
+    .inline-page { padding: 42px; background: #dce7f2; }
+    .mini-browser { height: 100%; overflow: hidden; border: 8px solid #f8fbff; border-radius: 14px; background: #f8fbff; box-shadow: 0 20px 45px rgba(23, 42, 66, 0.2); }
+    .browser-bar { display: flex; gap: 6px; height: 28px; padding: 9px; background: #c8d5e3; }
+    .browser-bar i { width: 8px; height: 8px; border-radius: 50%; background: #8296ab; }
+    .mini-site { display: grid; height: calc(100% - 28px); place-items: center; background: linear-gradient(135deg, #f7fbff, #dce9f7); color: #17304b; text-align: center; }
+    .mini-site strong { display: block; font-size: 1.2rem; }
+    .mini-site span { color: #60758c; font-size: 0.75rem; }
+    .virtual-bg {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(179, 154, 253, 0.8) 0 2px, transparent 3px),
+        radial-gradient(circle at 75% 28%, rgba(85, 230, 212, 0.8) 0 2px, transparent 3px),
+        radial-gradient(circle at 55% 70%, rgba(255, 255, 255, 0.6) 0 1px, transparent 2px),
+        radial-gradient(circle at 50% 35%, #183d62, #091426 58%, #040914);
+      background-size: 130px 110px, 170px 150px, 90px 90px, auto;
+    }
+    .virtual-bg::after {
+      content: "";
+      position: absolute;
+      inset: 58% -30% -45%;
+      background-image: linear-gradient(rgba(85, 230, 212, 0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(85, 230, 212, 0.22) 1px, transparent 1px);
+      background-size: 48px 38px;
+      transform: perspective(300px) rotateX(58deg);
+      transform-origin: center top;
+    }
+    .room { background: linear-gradient(180deg, #b8c5cf 0 64%, #7f6d5d 64% 100%); }
+    .room-window { position: absolute; top: 38px; left: 7%; width: 28%; height: 45%; border: 12px solid #e7edf0; background: linear-gradient(#8fc8e8, #d9edf3); box-shadow: 0 8px 20px rgba(40, 50, 60, 0.18); }
+    .room-window::after { content: ""; position: absolute; inset: 0; border-right: 7px solid #e7edf0; border-bottom: 7px solid #e7edf0; }
+    .room-frame { position: absolute; top: 70px; right: 10%; width: 90px; height: 110px; border: 9px solid #5c4c42; background: linear-gradient(135deg, #e7b66d, #7f9c8a); transform: rotate(2deg); }
+    .room-table { position: absolute; left: 30%; right: 8%; bottom: 12%; height: 24px; border-radius: 5px; background: #4c382c; box-shadow: 0 14px 20px rgba(0, 0, 0, 0.25); }
+    .room-table::before, .room-table::after { content: ""; position: absolute; top: 22px; width: 18px; height: 105px; background: #3b2d25; }
+    .room-table::before { left: 12%; }
+    .room-table::after { right: 12%; }
+    .room-plant { position: absolute; right: 4%; bottom: 20%; width: 54px; height: 64px; border-radius: 8px 8px 18px 18px; background: #8a5d43; }
+    .room-plant::before { content: "♣"; position: absolute; left: -12px; bottom: 42px; color: #406c4d; font-size: 90px; line-height: 1; }
+    .xr-stage.mode-inline .inline-page, .xr-stage.mode-vr .virtual-bg, .xr-stage.mode-ar .room { opacity: 1; }
+    .xr-cube-scene { position: absolute; z-index: 5; left: 50%; top: 52%; width: 0; height: 0; perspective: 650px; transition: 400ms ease; }
+    .mode-inline .xr-cube-scene { top: 57%; transform: scale(0.55); }
+    .mode-vr .xr-cube-scene { top: 43%; transform: scale(1.25); }
+    .mode-ar .xr-cube-scene { left: 57%; top: 46%; transform: scale(0.85); }
+    .xr-cube { --cube-color: #70a5ff; position: absolute; left: -48px; top: -48px; width: 96px; height: 96px; transform-style: preserve-3d; animation: xrCube 8s linear infinite; }
+    .xr-cube span { position: absolute; inset: 0; border: 1px solid rgba(255, 255, 255, 0.65); background: linear-gradient(135deg, rgba(255,255,255,0.65), var(--cube-color) 45%, rgba(21, 48, 90, 0.9)); box-shadow: inset 0 0 20px rgba(255,255,255,0.15); }
+    .xr-cube .x-front { transform: translateZ(48px); }
+    .xr-cube .x-back { transform: rotateY(180deg) translateZ(48px); }
+    .xr-cube .x-right { transform: rotateY(90deg) translateZ(48px); filter: brightness(0.7); }
+    .xr-cube .x-left { transform: rotateY(-90deg) translateZ(48px); filter: brightness(0.7); }
+    .xr-cube .x-top { transform: rotateX(90deg) translateZ(48px); filter: brightness(1.2); }
+    .xr-cube .x-bottom { transform: rotateX(-90deg) translateZ(48px); filter: brightness(0.55); }
+    @keyframes xrCube { from { transform: rotateX(-18deg) rotateY(0); } to { transform: rotateX(-18deg) rotateY(360deg); } }
+    .xr-hud { position: absolute; z-index: 8; inset: 16px; display: flex; justify-content: space-between; align-items: flex-start; opacity: 0; color: white; font: 0.72rem ui-monospace, monospace; pointer-events: none; transition: opacity 250ms; }
+    .mode-vr .xr-hud, .mode-ar .xr-hud { opacity: 1; }
+    .xr-hud span { padding: 6px 10px; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; background: rgba(3, 10, 18, 0.55); backdrop-filter: blur(8px); }
+    .mode-inline .xr-hud { color: #17304b; }
+    .xr-info { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 24px; padding: 26px; }
+    .xr-info h3 { margin: 8px 0; }
+    .xr-info p { margin-bottom: 0; color: var(--muted); }
+    .mode-code { display: inline-flex; padding: 3px 9px; border-radius: 6px; background: rgba(85, 230, 212, 0.1); color: var(--cyan); font: 0.78rem ui-monospace, monospace; }
+    pre {
+      max-width: 100%;
+      margin: 0;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #050d17;
+      color: #c9e7ff;
+      font: 0.82rem/1.75 ui-monospace, SFMono-Regular, Consolas, monospace;
+      tab-size: 2;
+    }
+    pre code { display: block; min-width: max-content; padding: 20px; }
+    .xr-info pre code { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    /* Devices */
+    .device-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .device-button { position: relative; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: rgba(13, 27, 45, 0.7); text-align: left; cursor: pointer; transition: 180ms ease; }
+    .device-button:hover, .device-button.active { border-color: var(--blue); background: rgba(112, 165, 255, 0.08); }
+    .device-button.active::after { content: "目前選取"; position: absolute; top: 18px; right: 18px; color: var(--cyan); font-size: 0.72rem; }
+    .device-button strong { display: block; margin-bottom: 4px; font-size: 1.2rem; }
+    .device-button span { color: var(--muted); font-size: 0.86rem; }
+    .device-detail { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding: 28px; margin-bottom: 24px; }
+    .device-detail dl { display: grid; grid-template-columns: 100px 1fr; gap: 12px; margin: 0; }
+    .device-detail dt { color: var(--muted); }
+    .device-detail dd { margin: 0; }
+    .device-side h3 { margin-bottom: 10px; font-size: 1rem; }
+    .device-side p { color: var(--muted); font-size: 0.9rem; }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; }
+    table { width: 100%; min-width: 720px; border-collapse: collapse; background: rgba(13, 27, 45, 0.65); }
+    th, td { padding: 16px 20px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: rgba(112, 165, 255, 0.07); color: var(--text); font-size: 0.88rem; }
+    td { color: var(--muted); font-size: 0.88rem; }
+    td:first-child { color: var(--text); font-weight: 700; }
+    tr:last-child td { border-bottom: 0; }
+
+    /* Development */
+    .dev-grid { display: grid; grid-template-columns: 0.72fr 1.28fr; gap: 22px; align-items: start; }
+    .steps-card { padding: 28px; }
+    .steps { margin: 0; padding: 0; list-style: none; counter-reset: steps; }
+    .steps li { position: relative; margin-left: 18px; padding: 0 0 26px 38px; border-left: 1px solid var(--line); counter-increment: steps; }
+    .steps li:last-child { padding-bottom: 0; border-left-color: transparent; }
+    .steps li::before { content: counter(steps); position: absolute; left: -19px; top: 0; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--cyan); border-radius: 50%; background: var(--panel); color: var(--cyan); font: 800 0.8rem ui-monospace, monospace; }
+    .steps strong { display: block; margin-bottom: 4px; }
+    .steps span { color: var(--muted); font-size: 0.86rem; }
+    .code-card { overflow: hidden; }
+    .code-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .code-tab { padding: 7px 11px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+    .code-tab[aria-selected="true"] { border-color: var(--line); background: rgba(112, 165, 255, 0.09); color: var(--text); }
+    .copy-status { margin-left: auto; color: var(--cyan); font-size: 0.75rem; }
+    .code-card pre { border: 0; border-radius: 0; min-height: 350px; }
+    .code-card pre code { padding: 24px; white-space: pre; }
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
+    .tool-card { padding: 28px; }
+    .tool-card h3 { margin-bottom: 8px; }
+    .tool-card > p { color: var(--muted); font-size: 0.9rem; }
+    .radio-list { display: grid; gap: 10px; margin: 18px 0; }
+    .radio-list label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+    .radio-list label:has(input:checked) { border-color: var(--cyan); background: rgba(85, 230, 212, 0.06); }
+    .radio-list input { margin-top: 6px; accent-color: var(--cyan); }
+    .radio-list small { display: block; color: var(--muted); }
+    .recommendation { min-height: 92px; padding: 16px; border-radius: 12px; background: rgba(85, 230, 212, 0.07); color: var(--muted); font-size: 0.88rem; }
+    .recommendation strong { display: block; margin-bottom: 4px; color: var(--cyan); font-size: 1rem; }
+    .checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0; }
+    .checklist .check-row { margin: 0; padding: 11px; border: 1px solid var(--line); border-radius: 10px; }
+    .checklist .check-row:has(input:checked) { border-color: rgba(98, 223, 171, 0.45); color: var(--text); }
+    .optimization-progress { height: 7px; overflow: hidden; margin: 14px 0 8px; border-radius: 99px; background: rgba(255,255,255,0.07); }
+    .optimization-progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue), var(--success)); transition: width 200ms; }
+    .optimization-status { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.8rem; }
+
+    /* Quiz */
+    .quiz-shell { padding: 30px; }
+    .quiz-top { display: flex; justify-content: space-between; gap: 20px; align-items: center; margin-bottom: 24px; }
+    .quiz-top p { margin: 0; color: var(--muted); }
+    .quiz-score { flex: 0 0 auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--cyan); font: 800 0.85rem ui-monospace, monospace; }
+    .question-card { min-width: 0; margin: 0 0 16px; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: rgba(5, 13, 23, 0.35); }
+    .question-card legend { width: 100%; padding: 0; color: var(--text); font-weight: 800; line-height: 1.6; }
+    .question-number { display: inline-grid; width: 28px; height: 28px; margin-right: 8px; place-items: center; border-radius: 8px; background: rgba(112, 165, 255, 0.12); color: var(--blue); font: 800 0.78rem ui-monospace, monospace; }
+    .answer-list { display: grid; gap: 9px; margin-top: 16px; }
+    .answer-list label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); cursor: pointer; transition: 150ms; }
+    .answer-list label:hover { border-color: rgba(112, 165, 255, 0.5); color: var(--text); }
+    .answer-list label:has(input:checked) { border-color: var(--blue); background: rgba(112, 165, 255, 0.07); color: var(--text); }
+    .answer-list input { margin-top: 6px; accent-color: var(--blue); }
+    .question-card.need-answer { border-color: var(--amber); }
+    .question-card.is-correct { border-color: rgba(98, 223, 171, 0.55); }
+    .question-card.is-wrong { border-color: rgba(251, 129, 149, 0.55); }
+    .answer-list label.correct-answer { border-color: var(--success); color: var(--text); }
+    .answer-list label.wrong-answer { border-color: var(--danger); }
+    .explanation { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: rgba(112, 165, 255, 0.07); color: var(--muted); font-size: 0.86rem; }
+    .explanation strong { color: var(--text); }
+    .quiz-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .quiz-result { margin-top: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(85, 230, 212, 0.06); color: var(--muted); }
+    .quiz-result:empty { display: none; }
+    .quiz-result strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 1.15rem; }
+
+    .summary {
+      width: min(1180px, calc(100% - 48px));
+      margin: 0 auto 96px;
+      padding: 42px;
+      background: linear-gradient(120deg, rgba(85, 230, 212, 0.1), rgba(112, 165, 255, 0.08), rgba(179, 154, 253, 0.1));
+    }
+    .summary h2 { margin-bottom: 14px; }
+    .summary p { max-width: 850px; margin-bottom: 24px; color: var(--muted); }
+    .references { display: flex; flex-wrap: wrap; gap: 12px 22px; font-size: 0.86rem; }
+    footer { padding: 28px 24px 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; text-align: center; }
+    noscript { display: block; padding: 16px; background: var(--amber); color: #211a08; text-align: center; }
+
+    @media (max-width: 1050px) {
+      .site-header { gap: 12px; padding-inline: 18px; }
+      .brand span:last-child { display: none; }
+      .progress-pill { display: none; }
+      .hero { grid-template-columns: 1fr 360px; }
+      .pipeline { grid-template-columns: 1fr; }
+      .pipe-arrow { transform: rotate(90deg); height: 20px; }
+      .pipe-node { min-width: 0; }
+      .feature-grid { grid-template-columns: repeat(3, 1fr); }
+      .dev-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 800px) {
+      .section { width: min(100% - 32px, 1180px); padding: 72px 0; }
+      .section-heading, .hero, .lab-layout, .layer-detail, .xr-info, .tool-grid { grid-template-columns: 1fr; }
+      .section-heading { gap: 14px; }
+      .hero { width: min(100% - 32px, 1180px); min-height: auto; padding: 64px 0; }
+      .hero-visual { min-height: 390px; transform: scale(0.86); }
+      .feature-grid { grid-template-columns: 1fr 1fr; }
+      .lab-viewport { min-height: 400px; }
+      .device-detail { grid-template-columns: 1fr; }
+      .support-check { width: 100%; margin-left: 0; }
+      .summary { width: min(100% - 32px, 1180px); padding: 28px; }
+    }
+    @media (max-width: 520px) {
+      .site-header { min-height: 64px; }
+      .chapter-nav a { padding: 7px 8px; font-size: 0.76rem; }
+      h1 { font-size: 2.65rem; }
+      .hero-visual { min-height: 330px; transform: scale(0.72); margin: -30px; }
+      .feature-grid, .device-selector, .checklist { grid-template-columns: 1fr; }
+      .lab-controls, .steps-card, .tool-card, .quiz-shell { padding: 20px; }
+      .lab-viewport { min-height: 350px; }
+      .cube-scene, .cube { transform-origin: center; }
+      .xr-stage { height: 330px; }
+      .inline-page { padding: 18px; }
+      .xr-info { padding: 20px; }
+      .device-detail dl { grid-template-columns: 1fr; gap: 2px; }
+      .device-detail dd { margin-bottom: 12px; }
+      .question-card { padding: 18px; }
+      .quiz-top { align-items: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至主要內容</a>
+  <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="回到頁首">
+      <span class="brand-mark" aria-hidden="true">◈</span>
+      <span>Web 3D × WebXR</span>
+    </a>
+    <nav class="chapter-nav" aria-label="章節導覽">
+      <a href="#concept">核心概念</a>
+      <a href="#lab">3D 實驗室</a>
+      <a href="#xr">XR 模式</a>
+      <a href="#devices">裝置比較</a>
+      <a href="#develop">開發實戰</a>
+      <a href="#quiz">學習測驗</a>
+    </nav>
+    <span class="progress-pill" id="progressText" aria-label="閱讀進度">0%</span>
+  </header>
+
+  <noscript>此頁的互動實驗需要 JavaScript；請啟用 JavaScript 以獲得完整教學體驗。</noscript>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">Interactive learning lab</p>
+        <h1 id="hero-title">把 3D 網頁，<br><span class="gradient-text">帶進 VR／MR。</span></h1>
+        <p class="hero-description">從 WebGL 到 WebXR，親手旋轉模型、切換沉浸模式、比較 Apple Vision Pro 與 Meta Quest，再用小測驗檢查學習成果。</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#lab">開始互動實驗 <span aria-hidden="true">→</span></a>
+          <a class="button" href="#quiz">直接挑戰測驗</a>
+        </div>
+        <ul class="hero-meta" aria-label="課程特色">
+          <li>6 個學習章節</li>
+          <li>5 題即時測驗</li>
+          <li>單檔・離線可用</li>
+        </ul>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="orbit"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="headset"><div class="lenses"><span class="lens"></span><span class="lens"></span></div></div>
+        <span class="float-tag tag-one">Three.js</span>
+        <span class="float-tag tag-two">WebGL</span>
+        <span class="float-tag tag-three">WebXR</span>
+      </div>
+    </section>
+
+    <section class="section" id="concept" aria-labelledby="concept-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / 核心概念</p><h2 id="concept-title">四層技術，各司其職</h2></div>
+        <p>一般 Web 3D 負責「畫出場景」；WebXR 則把場景接進眼鏡，處理姿態、雙眼視角與空間輸入。點選每一層，看看它負責什麼。</p>
+      </div>
+
+      <div class="pipeline" role="tablist" aria-label="Web XR 技術架構">
+        <button class="pipe-node active" id="tab-framework" role="tab" aria-selected="true" aria-controls="layerDetail" data-layer="framework"><span class="step">LAYER 01</span><strong>3D 框架</strong><small>建立場景</small></button>
+        <span class="pipe-arrow" aria-hidden="true">→</span>
+        <button class="pipe-node" id="tab-graphics" role="tab" aria-selected="false" aria-controls="layerDetail" data-layer="graphics" tabindex="-1"><span class="step">LAYER 02</span><strong>圖形 API</strong><small>渲染畫面</small></button>
+        <span class="pipe-arrow" aria-hidden="true">→</span>
+        <button class="pipe-node" id="tab-webxr" role="tab" aria-selected="false" aria-controls="layerDetail" data-layer="webxr" tabindex="-1"><span class="step">LAYER 03</span><strong>WebXR</strong><small>連接裝置</small></button>
+        <span class="pipe-arrow" aria-hidden="true">→</span>
+        <button class="pipe-node" id="tab-device" role="tab" aria-selected="false" aria-controls="layerDetail" data-layer="device" tabindex="-1"><span class="step">LAYER 04</span><strong>XR 眼鏡</strong><small>雙眼呈現</small></button>
+      </div>
+
+      <div class="layer-detail card" id="layerDetail" role="tabpanel" aria-labelledby="tab-framework" aria-live="polite">
+        <div><span class="tag" id="layerTag">內容與互動</span><h3 id="layerTitle">Three.js／Babylon.js／A-Frame</h3></div>
+        <div><p id="layerDescription">建立場景、相機、燈光、模型、材質與互動。開發者通常不直接操作底層圖形 API，而是使用框架封裝好的工具。</p><div class="layer-examples" id="layerExamples"><span class="tag">Scene</span><span class="tag">Camera</span><span class="tag">glTF／GLB</span></div></div>
+      </div>
+
+      <div class="feature-grid" aria-label="進入 XR 後增加的能力">
+        <div class="feature-item"><span class="feature-icon" aria-hidden="true">⌖</span><strong>頭部追蹤 6DoF</strong><span>低頭、走動與轉身都會改變視角。</span></div>
+        <div class="feature-item"><span class="feature-icon" aria-hidden="true">◉</span><strong>立體渲染</strong><span>左右眼使用不同視角，產生深度感。</span></div>
+        <div class="feature-item"><span class="feature-icon" aria-hidden="true">↔</span><strong>真實尺度</strong><span>通常以公尺為單位，支援 1:1 模型。</span></div>
+        <div class="feature-item"><span class="feature-icon" aria-hidden="true">✋</span><strong>空間互動</strong><span>手把射線、雙手抓取或注視加捏合。</span></div>
+        <div class="feature-item"><span class="feature-icon" aria-hidden="true">♪</span><strong>沉浸式音效</strong><span>搭配 Web Audio API 建立空間音源。</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="lab" aria-labelledby="lab-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / 3D 實驗室</p><h2 id="lab-title">親手操作第一個模型</h2></div>
+        <p>拖曳畫面旋轉立方體，或聚焦畫面後使用方向鍵。調整顏色、尺寸與線框模式，觀察 3D 場景的即時變化。</p>
+      </div>
+
+      <div class="lab-layout">
+        <div class="lab-viewport" id="labViewport" tabindex="0" role="img" aria-label="互動 3D 立方體。拖曳或使用方向鍵旋轉，加減號調整尺寸。">
+          <div class="cube-scene">
+            <div class="cube" id="cube">
+              <div class="cube-face front">FRONT</div><div class="cube-face back">BACK</div>
+              <div class="cube-face right">RIGHT</div><div class="cube-face left">LEFT</div>
+              <div class="cube-face top">TOP</div><div class="cube-face bottom">BOTTOM</div>
+            </div>
+          </div>
+          <div class="viewport-hud"><span>拖曳旋轉・方向鍵微調</span><span id="angleReadout">Y 035° / X −20°</span></div>
+        </div>
+
+        <div class="lab-controls card">
+          <h3>模型控制台</h3>
+          <div class="control-group">
+            <span class="control-label">材質顏色</span>
+            <div class="swatches" aria-label="選擇模型顏色">
+              <button class="swatch" style="--swatch:#55e6d4" data-color="#55e6d4" aria-label="青綠色" aria-pressed="true"></button>
+              <button class="swatch" style="--swatch:#70a5ff" data-color="#70a5ff" aria-label="藍色" aria-pressed="false"></button>
+              <button class="swatch" style="--swatch:#b39afd" data-color="#b39afd" aria-label="紫色" aria-pressed="false"></button>
+              <button class="swatch" style="--swatch:#f8c15c" data-color="#f8c15c" aria-label="琥珀色" aria-pressed="false"></button>
+              <button class="swatch" style="--swatch:#fb8195" data-color="#fb8195" aria-label="珊瑚色" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="scaleRange">虛擬尺寸 <output id="scaleOutput" for="scaleRange">1.0 m</output></label>
+            <input id="scaleRange" type="range" min="50" max="150" value="100" step="5">
+          </div>
+          <div class="control-group">
+            <label for="speedRange">自動旋轉速度 <output id="speedOutput" for="speedRange">30%</output></label>
+            <input id="speedRange" type="range" min="0" max="100" value="30">
+          </div>
+          <label class="check-row"><input id="autoRotate" type="checkbox" checked> 自動旋轉</label>
+          <label class="check-row"><input id="wireframe" type="checkbox"> 線框模式</label>
+          <div class="lab-readout">
+            <div class="readout-box"><small>模型比例</small><strong id="scaleReadout">100%</strong></div>
+            <div class="readout-box"><small>渲染方式</small><strong>CSS 3D</strong></div>
+          </div>
+          <button class="button button-small" id="resetCube" type="button">↻ 重設模型</button>
+        </div>
+      </div>
+      <p class="note"><span aria-hidden="true">ⓘ</span><span><strong>教學界線：</strong>這個實驗室使用 CSS 3D 呈現模型，方便離線操作；真正的 WebXR 專案通常由 WebGL／WebGPU 渲染，再由 WebXR 管理頭顯 Session。</span></p>
+    </section>
+
+    <section class="section" id="xr" aria-labelledby="xr-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">03 / XR 模式模擬器</p><h2 id="xr-title">同個模型，三種呈現方式</h2></div>
+        <p>切換 Inline、Immersive VR 與 Immersive AR，比較虛擬內容如何出現在網頁、完整虛擬世界或真實環境中。</p>
+      </div>
+
+      <div class="xr-card card">
+        <div class="xr-toolbar" role="tablist" aria-label="選擇 WebXR 呈現模式">
+          <button class="mode-button" role="tab" aria-selected="true" data-mode="inline" id="mode-tab-inline" aria-controls="xrPanel">Inline 網頁</button>
+          <button class="mode-button" role="tab" aria-selected="false" data-mode="vr" id="mode-tab-vr" aria-controls="xrPanel" tabindex="-1">Immersive VR</button>
+          <button class="mode-button" role="tab" aria-selected="false" data-mode="ar" id="mode-tab-ar" aria-controls="xrPanel" tabindex="-1">Immersive AR</button>
+          <div class="support-check">
+            <button class="button button-small" id="checkSupport" type="button">偵測此瀏覽器</button>
+            <span class="support-result" id="supportResult" aria-live="polite">尚未偵測</span>
+          </div>
+        </div>
+
+        <div id="xrPanel" role="tabpanel" aria-labelledby="mode-tab-inline">
+          <div class="xr-stage mode-inline" id="xrStage">
+            <div class="stage-layer inline-page">
+              <div class="mini-browser"><div class="browser-bar"><i></i><i></i><i></i></div><div class="mini-site"><div><strong>我的 3D 產品頁</strong><span>模型仍嵌在一般網頁中</span></div></div></div>
+            </div>
+            <div class="stage-layer virtual-bg"></div>
+            <div class="stage-layer room"><span class="room-window"></span><span class="room-frame"></span><span class="room-table"></span><span class="room-plant"></span></div>
+            <div class="xr-cube-scene" aria-hidden="true"><div class="xr-cube"><span class="x-front"></span><span class="x-back"></span><span class="x-right"></span><span class="x-left"></span><span class="x-top"></span><span class="x-bottom"></span></div></div>
+            <div class="xr-hud"><span id="hudMode">INLINE / 網頁內嵌</span><span>教學模擬・非實際頭顯畫面</span></div>
+          </div>
+          <div class="xr-info">
+            <div><span class="mode-code" id="modeCode">inline</span><h3 id="modeTitle">3D 留在網頁裡</h3><p id="modeDescription">使用者仍在一般頁面中瀏覽，適合產品展示，也可作為不支援 XR 裝置時的退路。</p></div>
+            <pre aria-label="目前模式的範例程式"><code id="modeSnippet">navigator.xr.isSessionSupported("inline");</code></pre>
+          </div>
+        </div>
+      </div>
+      <p class="note"><span aria-hidden="true">ⓘ</span><span><strong>支援度很重要：</strong>模式模擬不代表你的裝置一定支援。實際開發應呼叫 <code>navigator.xr.isSessionSupported()</code>，並在目標眼鏡上測試；本頁不會自動進入 XR 或存取感測器。</span></p>
+    </section>
+
+    <section class="section" id="devices" aria-labelledby="devices-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">04 / 裝置比較</p><h2 id="devices-title">同套 Web 技術，不同互動邏輯</h2></div>
+        <p>選取 Apple Vision Pro 或 Meta Quest，查看瀏覽器、輸入方式、空間能力與跨平台設計重點。</p>
+      </div>
+
+      <div class="device-selector" role="group" aria-label="選擇要比較的裝置">
+        <button class="device-button active" type="button" data-device="apple" aria-pressed="true"><strong>Apple Vision Pro</strong><span>visionOS Safari・注視與雙手</span></button>
+        <button class="device-button" type="button" data-device="meta" aria-pressed="false"><strong>Meta Quest</strong><span>Quest Browser・手把與 MR 能力</span></button>
+      </div>
+
+      <div class="device-detail card" aria-live="polite">
+        <dl>
+          <dt>主要瀏覽器</dt><dd id="deviceBrowser">visionOS Safari</dd>
+          <dt>沉浸模式</dt><dd id="deviceMode">以 immersive-vr 為核心</dd>
+          <dt>典型輸入</dt><dd id="deviceInput">注視＋捏合、雙手追蹤</dd>
+          <dt>空間能力</dt><dd id="deviceSpace">可結合 visionOS 能力，WebXR 支援需個別確認</dd>
+        </dl>
+        <div class="device-side"><h3>適合場景</h3><div class="chip-list" id="deviceUses"><span class="tag">虛擬發表會</span><span class="tag">設計審查</span><span class="tag">沉浸教學</span></div><h3 style="margin-top:20px">設計提醒</h3><p id="deviceCaution">不要直接假設 Meta 的手把介面或 MR 程式可以移植；深度空間需求可評估 RealityKit。</p></div>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="可橫向捲動的裝置比較表">
+        <table>
+          <thead><tr><th scope="col">項目</th><th scope="col">Apple Vision Pro</th><th scope="col">Meta Quest</th></tr></thead>
+          <tbody>
+            <tr><td>Web 3D 進入方式</td><td>Safari＋WebXR</td><td>Quest Browser＋WebXR</td></tr>
+            <tr><td>主要沉浸模式</td><td>以 immersive-vr 為核心</td><td>VR，以及依機型支援的 MR／immersive-ar</td></tr>
+            <tr><td>典型輸入</td><td>注視、捏合、雙手追蹤</td><td>Touch 手把、雙手、頭部追蹤</td></tr>
+            <tr><td>空間運算</td><td>可結合 visionOS，但 WebXR 能力需個別確認</td><td>Passthrough、平面偵測、錨點等 MR 功能較常見</td></tr>
+            <tr><td>跨平台設計重點</td><td>不能假設有手把，也不能直接複製 Meta 的 MR 程式</td><td>不能假設所有機型與瀏覽器版本功能一致</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><span aria-hidden="true">!</span><span><strong>平台區分：</strong>Ray-Ban Meta AI 眼鏡屬於另一個穿戴式平台，不能直接假設它與 Quest 一樣支援完整的 WebXR 沉浸式開發。</span></p>
+    </section>
+
+    <section class="section" id="develop" aria-labelledby="develop-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">05 / 開發實戰</p><h2 id="develop-title">從範例到可上線的檢查清單</h2></div>
+        <p>切換程式範例、評估專案方向，再透過優化清單檢查效能與舒適度。程式碼僅示意核心步驟，正式專案仍需完整錯誤處理。</p>
+      </div>
+
+      <div class="dev-grid">
+        <div class="steps-card card">
+          <ol class="steps">
+            <li><strong>建立 3D 場景</strong><span>場景、相機、燈光與 glTF／GLB 模型。</span></li>
+            <li><strong>啟用 WebXR</strong><span>由使用者點擊按鈕，主動要求 Session。</span></li>
+            <li><strong>設計空間輸入</strong><span>用 Raycaster 處理選取，並分別支援手把與手勢。</span></li>
+            <li><strong>偵測能力與退路</strong><span>先查詢支援度，不支援時保留一般 3D 網頁。</span></li>
+            <li><strong>HTTPS 與實機測試</strong><span>在目標裝置驗證效能、輸入、隱私與舒適度。</span></li>
+          </ol>
+        </div>
+
+        <div class="code-card card">
+          <div class="code-toolbar" role="tablist" aria-label="程式範例">
+            <button class="code-tab" role="tab" aria-selected="true" data-code="three">Three.js 接入</button>
+            <button class="code-tab" role="tab" aria-selected="false" data-code="detect" tabindex="-1">支援度偵測</button>
+            <button class="code-tab" role="tab" aria-selected="false" data-code="session" tabindex="-1">要求 Session</button>
+            <button class="button button-small" id="copyCode" type="button">複製</button>
+            <span class="copy-status" id="copyStatus" aria-live="polite"></span>
+          </div>
+          <pre tabindex="0" aria-label="可捲動的程式碼範例"><code id="codeBlock"></code></pre>
+        </div>
+      </div>
+
+      <div class="tool-grid">
+        <div class="tool-card card">
+          <h3>專案方向評估器</h3>
+          <p>選出最重要的優先目標，立即取得技術建議。</p>
+          <div class="radio-list" role="radiogroup" aria-label="專案優先目標">
+            <label><input type="radio" name="priority" value="web" checked><span>快速更新與跨裝置原型<small>展示、培訓或 MR 概念驗證</small></span></label>
+            <label><input type="radio" name="priority" value="native"><span>頂級畫質與深度原生整合<small>複雜系統或平台專屬空間能力</small></span></label>
+            <label><input type="radio" name="priority" value="hybrid"><span>需求尚未確定<small>希望先低成本驗證再擴充</small></span></label>
+          </div>
+          <div class="recommendation" id="recommendation" aria-live="polite"></div>
+        </div>
+
+        <div class="tool-card card">
+          <h3>效能與舒適度檢查</h3>
+          <p>完成項目，檢查你的 XR 專案是否遺漏關鍵步驟。</p>
+          <div class="checklist">
+            <label class="check-row"><input class="opt-check" type="checkbox"> 壓低面數與貼圖尺寸</label>
+            <label class="check-row"><input class="opt-check" type="checkbox"> 減少 Draw Calls</label>
+            <label class="check-row"><input class="opt-check" type="checkbox"> 使用 glTF／GLB 與壓縮</label>
+            <label class="check-row"><input class="opt-check" type="checkbox">減少即時陰影與後製</label>
+            <label class="check-row"><input class="opt-check" type="checkbox">維持穩定幀率</label>
+            <label class="check-row"><input class="opt-check" type="checkbox">提供舒適移動選項</label>
+            <label class="check-row"><input class="opt-check" type="checkbox">以真實尺寸設計 UI</label>
+            <label class="check-row"><input class="opt-check" type="checkbox">在真實眼鏡上測試</label>
+          </div>
+          <div class="optimization-progress" aria-hidden="true"><span id="optimizationBar"></span></div>
+          <div class="optimization-status"><span id="optimizationText">已完成 0／8 項</span><button class="button button-small" id="resetChecks" type="button">清除</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz" aria-labelledby="quiz-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">06 / 學習測驗</p><h2 id="quiz-title">你掌握了嗎？</h2></div>
+        <p>共 5 題。提交後會顯示正確答案與解析；答錯沒關係，回到上方章節複習後再試一次。</p>
+      </div>
+
+      <div class="quiz-shell card">
+        <div class="quiz-top"><p>選擇每題最合適的答案，再按下「提交答案」。</p><span class="quiz-score" id="quizScore">尚未作答</span></div>
+        <div id="quizForm">
+          <div id="quizContainer"></div>
+          <div class="quiz-actions">
+            <button class="button button-primary" id="submitQuiz" type="button">提交答案</button>
+            <button class="button" id="retryQuiz" type="button" hidden>重新作答</button>
+            <a class="button" href="#concept">回到第一課</a>
+          </div>
+          <div class="quiz-result" id="quizResult" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary card" aria-labelledby="summary-title">
+      <p class="eyebrow">課程總結</p>
+      <h2 id="summary-title">先選擇合適的工具，再追求沉浸感。</h2>
+      <p>若目標是快速交付、容易更新、跨裝置使用的 VR 展示、培訓或 MR 原型，Web 3D＋WebXR 很適合；若需要頂級畫質、複雜系統整合或深度原生空間能力，原生 Unity、Unreal、RealityKit 或 Meta 開發通常更合適。</p>
+      <div class="references" aria-label="官方參考資料">
+        <a href="https://developer.apple.com/videos/play/wwdc2024/10066/" target="_blank" rel="noopener noreferrer">Apple：Build immersive web experiences with WebXR ↗</a>
+        <a href="https://developer.oculus.com/documentation/web/webxr-workflow/" target="_blank" rel="noopener noreferrer">Meta：WebXR Workflow ↗</a>
+        <a href="https://developer.oculus.com/documentation/web/webxr-mixed-reality/" target="_blank" rel="noopener noreferrer">Meta：WebXR Mixed Reality ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>Web 3D × WebXR 互動教學・所有範例與模擬畫面僅供學習，實際功能依裝置、作業系統與瀏覽器版本而定。</footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // 閱讀進度與目前章節
+      const progressBar = $("#readingProgress");
+      const progressText = $("#progressText");
+      const updateReadingProgress = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const percent = max > 0 ? Math.min(100, Math.max(0, Math.round(window.scrollY / max * 100))) : 0;
+        progressBar.style.width = `${percent}%`;
+        progressText.textContent = `${percent}%`;
+      };
+      window.addEventListener("scroll", updateReadingProgress, { passive: true });
+      window.addEventListener("resize", updateReadingProgress);
+      updateReadingProgress();
+
+      const navLinks = $$(".chapter-nav a");
+      const observedSections = navLinks.map(link => $(link.getAttribute("href"))).filter(Boolean);
+      if ("IntersectionObserver" in window) {
+        const sectionObserver = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            navLinks.forEach(link => link.classList.toggle("active", link.getAttribute("href") === `#${entry.target.id}`));
+          });
+        }, { rootMargin: "-18% 0px -68% 0px", threshold: 0 });
+        observedSections.forEach(section => sectionObserver.observe(section));
+      }
+
+      // 技術架構互動
+      const layers = {
+        framework: {
+          tag: "內容與互動", title: "Three.js／Babylon.js／A-Frame",
+          description: "建立場景、相機、燈光、模型、材質與互動。開發者通常不直接操作底層圖形 API，而是使用框架封裝好的工具。",
+          examples: ["Scene", "Camera", "glTF／GLB"]
+        },
+        graphics: {
+          tag: "硬體加速渲染", title: "WebGL／WebGPU",
+          description: "負責把幾何、材質、燈光與著色器計算成畫面。WebGL 是常見的相容基線；WebGPU 的可用性仍取決於瀏覽器與作業系統。",
+          examples: ["GPU", "Shader", "Texture"]
+        },
+        webxr: {
+          tag: "裝置與 Session", title: "WebXR Device API",
+          description: "管理沉浸式 Session，取得頭顯與輸入裝置的姿態、reference space 和雙眼 view，讓同一份 Web 內容能連接不同 XR 硬體。",
+          examples: ["XRSession", "XRFrame", "6DoF"]
+        },
+        device: {
+          tag: "使用者體驗", title: "VR／MR 眼鏡",
+          description: "分別呈現左眼與右眼畫面，並透過頭部、手把或雙手追蹤提供互動。舒適度、隱私與穩定幀率和畫面品質同樣重要。",
+          examples: ["Vision Pro", "Meta Quest", "Passthrough"]
+        }
+      };
+      const pipeTabs = $$(".pipe-node");
+      const selectLayer = (tab) => {
+        const data = layers[tab.dataset.layer];
+        pipeTabs.forEach(item => {
+          const selected = item === tab;
+          item.classList.toggle("active", selected);
+          item.setAttribute("aria-selected", String(selected));
+          item.tabIndex = selected ? 0 : -1;
+        });
+        $("#layerDetail").setAttribute("aria-labelledby", tab.id);
+        $("#layerTag").textContent = data.tag;
+        $("#layerTitle").textContent = data.title;
+        $("#layerDescription").textContent = data.description;
+        $("#layerExamples").replaceChildren(...data.examples.map(text => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = text;
+          return span;
+        }));
+      };
+      pipeTabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => selectLayer(tab));
+        tab.addEventListener("keydown", event => {
+          if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          event.preventDefault();
+          const direction = event.key === "ArrowRight" ? 1 : -1;
+          const next = pipeTabs[(index + direction + pipeTabs.length) % pipeTabs.length];
+          selectLayer(next);
+          next.focus();
+        });
+      });
+
+      // CSS 3D 模型實驗室
+      const viewport = $("#labViewport");
+      const cube = $("#cube");
+      const scaleRange = $("#scaleRange");
+      const speedRange = $("#speedRange");
+      const autoRotate = $("#autoRotate");
+      const wireframe = $("#wireframe");
+      const cubeState = { x: -20, y: 35, scale: 1, speed: 30, color: "#55e6d4", dragging: false };
+      let dragStart = null;
+      let lastFrame = performance.now();
+      autoRotate.checked = !reducedMotion;
+
+      const normalizedAngle = value => Math.round(((value % 360) + 360) % 360);
+      const renderCube = () => {
+        cube.style.transform = `rotateX(${cubeState.x}deg) rotateY(${cubeState.y}deg) scale(${cubeState.scale})`;
+        $("#angleReadout").textContent = `Y ${String(normalizedAngle(cubeState.y)).padStart(3, "0")}° / X ${Math.round(cubeState.x)}°`;
+      };
+      const animateCube = now => {
+        const delta = Math.min((now - lastFrame) / 16.67, 3);
+        lastFrame = now;
+        if (autoRotate.checked && !cubeState.dragging && !document.hidden) cubeState.y += cubeState.speed * 0.025 * delta;
+        renderCube();
+        requestAnimationFrame(animateCube);
+      };
+      requestAnimationFrame(animateCube);
+
+      viewport.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        cubeState.dragging = true;
+        dragStart = { x: event.clientX, y: event.clientY };
+        viewport.classList.add("dragging");
+        viewport.setPointerCapture(event.pointerId);
+        viewport.focus({ preventScroll: true });
+      });
+      viewport.addEventListener("pointermove", event => {
+        if (!cubeState.dragging || !dragStart) return;
+        const dx = event.clientX - dragStart.x;
+        const dy = event.clientY - dragStart.y;
+        cubeState.y += dx * 0.45;
+        cubeState.x = Math.max(-85, Math.min(85, cubeState.x - dy * 0.45));
+        dragStart = { x: event.clientX, y: event.clientY };
+      });
+      const stopDragging = event => {
+        cubeState.dragging = false;
+        dragStart = null;
+        viewport.classList.remove("dragging");
+        if (event.pointerId !== undefined && viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+      };
+      viewport.addEventListener("pointerup", stopDragging);
+      viewport.addEventListener("pointercancel", stopDragging);
+      viewport.addEventListener("keydown", event => {
+        const rotations = { ArrowLeft: [0, -5], ArrowRight: [0, 5], ArrowUp: [-5, 0], ArrowDown: [5, 0] };
+        if (rotations[event.key]) {
+          event.preventDefault();
+          const [dx, dy] = rotations[event.key];
+          cubeState.x = Math.max(-85, Math.min(85, cubeState.x + dx));
+          cubeState.y += dy;
+        } else if (event.key === "+" || event.key === "=") {
+          event.preventDefault();
+          scaleRange.value = Math.min(150, Number(scaleRange.value) + 5);
+          scaleRange.dispatchEvent(new Event("input"));
+        } else if (event.key === "-") {
+          event.preventDefault();
+          scaleRange.value = Math.max(50, Number(scaleRange.value) - 5);
+          scaleRange.dispatchEvent(new Event("input"));
+        } else return;
+        renderCube();
+      });
+
+      const updateScale = () => {
+        cubeState.scale = Number(scaleRange.value) / 100;
+        const meters = cubeState.scale.toFixed(2).replace(/0$/, "");
+        $("#scaleOutput").textContent = `${meters} m`;
+        $("#scaleReadout").textContent = `${scaleRange.value}%`;
+        renderCube();
+      };
+      scaleRange.addEventListener("input", updateScale);
+      speedRange.addEventListener("input", () => {
+        cubeState.speed = Number(speedRange.value);
+        $("#speedOutput").textContent = `${speedRange.value}%`;
+      });
+      wireframe.addEventListener("change", () => cube.classList.toggle("wireframe", wireframe.checked));
+      $$(".swatch").forEach(button => button.addEventListener("click", () => {
+        cubeState.color = button.dataset.color;
+        cube.style.setProperty("--cube-color", cubeState.color);
+        $$(".swatch").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      }));
+      $("#resetCube").addEventListener("click", () => {
+        Object.assign(cubeState, { x: -20, y: 35, scale: 1, speed: 30, color: "#55e6d4" });
+        scaleRange.value = "100";
+        speedRange.value = "30";
+        autoRotate.checked = !reducedMotion;
+        wireframe.checked = false;
+        cube.classList.remove("wireframe");
+        cube.style.setProperty("--cube-color", cubeState.color);
+        $$(".swatch").forEach(item => item.setAttribute("aria-pressed", String(item.dataset.color === cubeState.color)));
+        $("#speedOutput").textContent = "30%";
+        updateScale();
+      });
+      updateScale();
+
+      // XR 模式模擬器
+      const xrModes = {
+        inline: {
+          title: "3D 留在網頁裡", code: "inline", hud: "INLINE / 網頁內嵌",
+          description: "使用者仍在一般頁面中瀏覽，適合產品展示，也可作為不支援 XR 裝置時的退路。",
+          snippet: "navigator.xr.isSessionSupported(\"inline\");"
+        },
+        vr: {
+          title: "進入完整虛擬世界", code: "immersive-vr", hud: "IMMERSIVE-VR / 虛擬環境",
+          description: "網頁文件與瀏覽器視窗隱藏，由 XR Session 接管呈現。使用者看到完整虛擬環境，並透過頭部與空間輸入互動。",
+          snippet: "const session = await navigator.xr.requestSession(\n  \"immersive-vr\",\n  { optionalFeatures: [\"local-floor\", \"hand-tracking\"] }\n);"
+        },
+        ar: {
+          title: "虛擬物件疊加真實環境", code: "immersive-ar", hud: "IMMERSIVE-AR / PASSTHROUGH",
+          description: "透過 passthrough 看到真實環境，再疊加虛擬物件。部分裝置還能搭配平面偵測與空間錨點，但支援度必須個別確認。",
+          snippet: "const supported = await navigator.xr\n  .isSessionSupported(\"immersive-ar\");\n\nif (supported) {\n  // 由使用者點擊後才要求 Session\n}"
+        }
+      };
+      const modeTabs = $$(".mode-button");
+      const selectMode = tab => {
+        const key = tab.dataset.mode;
+        const data = xrModes[key];
+        modeTabs.forEach(item => {
+          const selected = item === tab;
+          item.setAttribute("aria-selected", String(selected));
+          item.tabIndex = selected ? 0 : -1;
+        });
+        $("#xrStage").className = `xr-stage mode-${key}`;
+        $("#xrPanel").setAttribute("aria-labelledby", tab.id);
+        $("#modeCode").textContent = data.code;
+        $("#modeTitle").textContent = data.title;
+        $("#modeDescription").textContent = data.description;
+        $("#modeSnippet").textContent = data.snippet;
+        $("#hudMode").textContent = data.hud;
+      };
+      modeTabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => selectMode(tab));
+        tab.addEventListener("keydown", event => {
+          if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          event.preventDefault();
+          const direction = event.key === "ArrowRight" ? 1 : -1;
+          const next = modeTabs[(index + direction + modeTabs.length) % modeTabs.length];
+          selectMode(next);
+          next.focus();
+        });
+      });
+
+      $("#checkSupport").addEventListener("click", async () => {
+        const result = $("#supportResult");
+        result.textContent = "偵測中…";
+        if (!("xr" in navigator)) {
+          result.textContent = "此瀏覽器未提供 WebXR；可使用一般 3D 退路。";
+          return;
+        }
+        try {
+          const [inline, vr, ar] = await Promise.all([
+            navigator.xr.isSessionSupported("inline"),
+            navigator.xr.isSessionSupported("immersive-vr"),
+            navigator.xr.isSessionSupported("immersive-ar")
+          ]);
+          result.textContent = `Inline：${inline ? "支援" : "不支援"}・VR：${vr ? "支援" : "不支援"}・AR：${ar ? "支援" : "不支援"}`;
+        } catch (error) {
+          result.textContent = "偵測失敗；請確認安全環境（Secure Context）與瀏覽器設定。";
+        }
+      });
+
+      // 裝置比較
+      const devices = {
+        apple: {
+          browser: "visionOS Safari", mode: "以 immersive-vr 為核心", input: "注視＋捏合、雙手追蹤",
+          space: "可結合 visionOS 能力，WebXR 支援需個別確認",
+          uses: ["虛擬發表會", "設計審查", "沉浸教學"],
+          caution: "不要直接假設 Meta 的手把介面或 MR 程式可以移植；深度空間需求可評估 RealityKit。"
+        },
+        meta: {
+          browser: "Meta Quest Browser", mode: "VR＋依機型支援的 MR", input: "Touch 手把、雙手、頭部追蹤",
+          space: "Passthrough、平面偵測與空間錨點等功能較常見",
+          uses: ["設備培訓", "MR 工業導覽", "多人協作"],
+          caution: "功能依機型、Horizon OS 與瀏覽器版本而定；不要假設所有 Quest 都提供相同能力。"
+        }
+      };
+      $$(".device-button").forEach(button => button.addEventListener("click", () => {
+        const data = devices[button.dataset.device];
+        $$(".device-button").forEach(item => {
+          const selected = item === button;
+          item.classList.toggle("active", selected);
+          item.setAttribute("aria-pressed", String(selected));
+        });
+        $("#deviceBrowser").textContent = data.browser;
+        $("#deviceMode").textContent = data.mode;
+        $("#deviceInput").textContent = data.input;
+        $("#deviceSpace").textContent = data.space;
+        $("#deviceCaution").textContent = data.caution;
+        $("#deviceUses").replaceChildren(...data.uses.map(text => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = text;
+          return span;
+        }));
+      }));
+
+      // 程式範例與複製
+      const codeSamples = {
+        three: `import * as THREE from "three";
+import { VRButton } from "three/addons/webxr/VRButton.js";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+// 按鈕會由使用者點擊，並處理 WebXR Session
+document.body.appendChild(VRButton.createButton(renderer));
+
+renderer.setAnimationLoop(() => {
+  // 更新動畫、手把或手勢互動
+  renderer.render(scene, camera);
+});`,
+        detect: `async function detectXrSupport() {
+  if (!("xr" in navigator)) {
+    return { inline: false, vr: false, ar: false };
+  }
+
+  return {
+    inline: await navigator.xr.isSessionSupported("inline"),
+    vr: await navigator.xr.isSessionSupported("immersive-vr"),
+    ar: await navigator.xr.isSessionSupported("immersive-ar")
+  };
+}
+
+// 不支援時，顯示一般網頁 3D 退路`,
+        session: `async function enterVr() {
+  const session = await navigator.xr.requestSession(
+    "immersive-vr",
+    { optionalFeatures: ["local-floor", "hand-tracking"] }
+  );
+
+  await renderer.xr.setSession(session);
+}
+
+// 必須由使用者主動點擊觸發，並使用 HTTPS
+enterVrButton.addEventListener("click", enterVr);`
+      };
+      let currentCode = "three";
+      const renderCode = key => {
+        currentCode = key;
+        $("#codeBlock").textContent = codeSamples[key];
+        $("#copyStatus").textContent = "";
+        $$(".code-tab").forEach(tab => {
+          const selected = tab.dataset.code === key;
+          tab.setAttribute("aria-selected", String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+        });
+      };
+      $$(".code-tab").forEach((tab, index, tabs) => {
+        tab.addEventListener("click", () => renderCode(tab.dataset.code));
+        tab.addEventListener("keydown", event => {
+          if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          event.preventDefault();
+          const direction = event.key === "ArrowRight" ? 1 : -1;
+          const next = tabs[(index + direction + tabs.length) % tabs.length];
+          renderCode(next.dataset.code);
+          next.focus();
+        });
+      });
+      renderCode("three");
+
+      $("#copyCode").addEventListener("click", async () => {
+        const text = codeSamples[currentCode];
+        const status = $("#copyStatus");
+        try {
+          if (!navigator.clipboard) throw new Error("Clipboard API unavailable");
+          await navigator.clipboard.writeText(text);
+          status.textContent = "已複製";
+        } catch (error) {
+          const textarea = document.createElement("textarea");
+          textarea.value = text;
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.appendChild(textarea);
+          textarea.select();
+          const copied = document.execCommand("copy");
+          textarea.remove();
+          status.textContent = copied ? "已複製" : "請手動選取程式碼";
+        }
+        setTimeout(() => { status.textContent = ""; }, 2200);
+      });
+
+      // 專案建議
+      const recommendations = {
+        web: ["建議：Web 3D＋WebXR", "適合快速交付、容易更新與跨裝置原型。先確認目標眼鏡的 WebXR 支援度，再投入完整內容製作。"],
+        native: ["建議：原生引擎或平台 SDK", "Unity、Unreal、RealityKit 或 Meta 原生開發通常更適合頂級畫質、複雜整合與深度平台能力。"],
+        hybrid: ["建議：先用 WebXR 驗證，再決定是否原生化", "用單一網址快速測試互動與使用者需求；確認必須的進階能力後，再選擇原生技術擴充。"]
+      };
+      const updateRecommendation = () => {
+        const value = $('input[name="priority"]:checked').value;
+        const [title, description] = recommendations[value];
+        $("#recommendation").replaceChildren();
+        const strong = document.createElement("strong");
+        strong.textContent = title;
+        $("#recommendation").append(strong, document.createTextNode(description));
+      };
+      $$('input[name="priority"]').forEach(input => input.addEventListener("change", updateRecommendation));
+      updateRecommendation();
+
+      // 優化檢查清單
+      const optChecks = $$(".opt-check");
+      const updateChecks = () => {
+        const completed = optChecks.filter(input => input.checked).length;
+        $("#optimizationBar").style.width = `${completed / optChecks.length * 100}%`;
+        $("#optimizationText").textContent = completed === optChecks.length ? "太棒了，已完成 8／8 項！" : `已完成 ${completed}／${optChecks.length} 項`;
+      };
+      optChecks.forEach(input => input.addEventListener("change", updateChecks));
+      $("#resetChecks").addEventListener("click", () => {
+        optChecks.forEach(input => { input.checked = false; });
+        updateChecks();
+      });
+
+      // 學習測驗
+      const quizData = [
+        {
+          question: "在 Web 3D 專案中，WebXR 主要負責什麼？",
+          options: ["取代所有 3D 模型與材質", "管理 XR Session，並取得頭顯姿態與空間輸入", "把 JavaScript 編譯成原生 App", "自動提升模型貼圖解析度"],
+          answer: 1,
+          explanation: "Web 3D 框架與圖形 API 負責建立和渲染場景；WebXR 負責連接頭顯、Session、姿態、雙眼 view 與輸入。"
+        },
+        {
+          question: "Apple Vision Pro 上，哪種是典型的 WebXR 互動方式？",
+          options: ["一定要使用 Touch 手把", "只能使用鍵盤方向鍵", "注視目標並捏合手指", "只能語音控制，不能使用雙手"],
+          answer: 2,
+          explanation: "Vision Pro 的自然輸入以注視加捏合為核心，也可視需求與權限使用雙手追蹤，不能直接套用 Meta 的手把假設。"
+        },
+        {
+          question: "下列哪組最符合 Meta Quest 的 MR／WebXR 能力？",
+          options: ["Passthrough、平面偵測與空間錨點", "只有 2D 影片，不能顯示 3D", "一定支援所有機型的相同功能", "不需要檢查瀏覽器版本"],
+          answer: 0,
+          explanation: "Quest Browser 常見 MR 能力包含 passthrough、平面偵測與錨點，但實際支援仍依機型、OS 與瀏覽器版本而定。"
+        },
+        {
+          question: "要讓使用者進入 WebXR 沉浸式體驗，通常需要哪個條件？",
+          options: ["頁面載入後自動進入，不需使用者操作", "使用 HTTP 即可，不需要安全環境（Secure Context）", "使用者主動操作，且內容部署在 HTTPS 等安全環境（Secure Context）", "一定要先安裝 Unity"],
+          answer: 2,
+          explanation: "WebXR 重視使用者意識與安全：內容需要安全環境（Secure Context，正式部署通常是 HTTPS），並由使用者主動點擊才能要求 Session。"
+        },
+        {
+          question: "團隊要快速製作可跨裝置更新的 VR 培訓原型，最合理的起點是？",
+          options: ["Web 3D＋WebXR", "一定先開發四套原生 App", "只使用靜態圖片，完全不做 3D", "先購買所有品牌的眼鏡再寫規格"],
+          answer: 0,
+          explanation: "Web 3D＋WebXR 適合快速交付與更新。仍應先確認目標裝置支援度；若後續需要頂級畫質或深度原生能力，再評估原生開發。"
+        }
+      ];
+      const quizForm = $("#quizForm");
+      const quizContainer = $("#quizContainer");
+      const quizResult = $("#quizResult");
+      const submitQuiz = $("#submitQuiz");
+      const retryQuiz = $("#retryQuiz");
+
+      const renderQuiz = () => {
+        quizContainer.innerHTML = quizData.map((item, qIndex) => `
+          <fieldset class="question-card" data-question="${qIndex}">
+            <legend><span class="question-number">${String(qIndex + 1).padStart(2, "0")}</span>${item.question}</legend>
+            <div class="answer-list">
+              ${item.options.map((option, oIndex) => `
+                <label data-option="${oIndex}"><input type="radio" name="q${qIndex}" value="${oIndex}"><span>${option}</span></label>
+              `).join("")}
+            </div>
+          </fieldset>
+        `).join("");
+        quizResult.textContent = "";
+        $("#quizScore").textContent = "尚未作答";
+        submitQuiz.disabled = false;
+        retryQuiz.hidden = true;
+      };
+      renderQuiz();
+
+      quizContainer.addEventListener("change", event => {
+        const card = event.target.closest(".question-card");
+        if (card) card.classList.remove("need-answer");
+      });
+
+      submitQuiz.addEventListener("click", () => {
+        const cards = $$(".question-card", quizContainer);
+        const selected = quizData.map((_, index) => $(`input[name="q${index}"]:checked`, quizContainer));
+        const missing = selected.map((input, index) => input ? -1 : index).filter(index => index >= 0);
+        cards.forEach(card => card.classList.remove("need-answer"));
+        if (missing.length) {
+          missing.forEach(index => cards[index].classList.add("need-answer"));
+          quizResult.textContent = `還有 ${missing.length} 題尚未作答，請完成後再提交。`;
+          const firstInput = $("input", cards[missing[0]]);
+          if (firstInput) firstInput.focus();
+          return;
+        }
+
+        let score = 0;
+        cards.forEach((card, qIndex) => {
+          const chosen = Number(selected[qIndex].value);
+          const correct = chosen === quizData[qIndex].answer;
+          if (correct) score += 1;
+          card.classList.add(correct ? "is-correct" : "is-wrong");
+          $$("input", card).forEach(input => { input.disabled = true; });
+          $$(".answer-list label", card).forEach(label => {
+            const option = Number(label.dataset.option);
+            if (option === quizData[qIndex].answer) label.classList.add("correct-answer");
+            if (option === chosen && !correct) label.classList.add("wrong-answer");
+          });
+          const explanation = document.createElement("div");
+          explanation.className = "explanation";
+          const strong = document.createElement("strong");
+          strong.textContent = correct ? "答對了！ " : "再複習一下： ";
+          explanation.append(strong, document.createTextNode(quizData[qIndex].explanation));
+          card.appendChild(explanation);
+        });
+        const percentage = Math.round(score / quizData.length * 100);
+        const message = score === quizData.length ? "你已掌握核心概念，可以開始動手建立自己的 WebXR 原型！" : score >= 3 ? "基礎不錯！複習錯題解析，再挑戰一次滿分。" : "建議回到核心概念、XR 模式與裝置比較章節複習。";
+        quizResult.replaceChildren();
+        const resultTitle = document.createElement("strong");
+        resultTitle.textContent = `你答對 ${score}／${quizData.length} 題（${percentage}%）`;
+        quizResult.append(resultTitle, document.createTextNode(message));
+        $("#quizScore").textContent = `${score} / ${quizData.length}`;
+        submitQuiz.disabled = true;
+        retryQuiz.hidden = false;
+        retryQuiz.focus({ preventScroll: true });
+      });
+      retryQuiz.addEventListener("click", () => {
+        renderQuiz();
+        $("#quiz").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+      });
+    })();
+  </script>
+</body>
+</html>
